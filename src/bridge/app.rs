@@ -557,7 +557,7 @@ fn summary_json(log: &Log) -> serde_json::Value {
 fn log_detail_json(log: &Log) -> String {
     let balance = log.balance();
     let events: Vec<serde_json::Value> = log
-        .events_newest_first()
+        .events_oldest_first()
         .into_iter()
         .map(|event| {
             let signed = event.signed_amount();

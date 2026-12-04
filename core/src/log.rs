@@ -345,13 +345,13 @@ impl Log {
         &self.events
     }
 
-    /// Events for display: newest first.
-    pub fn events_newest_first(&self) -> Vec<&Event> {
+    /// Events for display: oldest first (newest at the bottom).
+    pub fn events_oldest_first(&self) -> Vec<&Event> {
         let mut sorted: Vec<&Event> = self.events.iter().collect();
         sorted.sort_by(|a, b| {
-            b.created_at
-                .cmp(&a.created_at)
-                .then_with(|| b.id.cmp(&a.id))
+            a.created_at
+                .cmp(&b.created_at)
+                .then_with(|| a.id.cmp(&b.id))
         });
         sorted
     }
@@ -1051,7 +1051,7 @@ mod tests {
     }
 
     #[test]
-    fn events_are_listed_newest_first() {
+    fn events_are_listed_oldest_first() {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         store
@@ -1063,16 +1063,19 @@ mod tests {
         store
             .add_event(log_id, EventKind::IGave, 300, 100, None)
             .unwrap();
+        store
+            .add_event(log_id, EventKind::IGave, 400, 200, None)
+            .unwrap();
 
         let amounts: Vec<i64> = store
             .get(log_id)
             .unwrap()
-            .events_newest_first()
+            .events_oldest_first()
             .iter()
             .map(|event| event.amount)
             .collect();
 
-        assert_eq!(amounts, vec![200, 100, 300]);
+        assert_eq!(amounts, vec![300, 100, 400, 200]);
     }
 
     #[test]

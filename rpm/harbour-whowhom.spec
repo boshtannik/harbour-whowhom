@@ -1,6 +1,6 @@
 Name:       harbour-whowhom
 Summary:    Offline person-to-person debt log
-Version:    1.0.0
+Version:    1.0.1
 Release:    1
 Group:      Qt/Qt
 License:    MIT
