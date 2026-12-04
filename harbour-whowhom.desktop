@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=Who Whom
+Name[de]=Wer wem
+Name[fr]=Qui à qui
+Name[it]=Chi a chi
+Name[fi]=Kuka kenelle
+Name[ru]=Кто кому
+Name[uk]=Хто кому
+Comment=Offline person-to-person debt log
+Comment[de]=Offline-Schuldenbuch zwischen Personen
+Comment[fr]=Journal de dettes entre personnes hors ligne
+Comment[it]=Registro debiti offline tra persone
+Comment[fi]=Offline-velkapäiväkirja henkilöiden välillä
+Comment[ru]=Офлайн-журнал долгов между людьми
+Comment[uk]=Офлайн-журнал боргів між людьми
+Icon=harbour-whowhom
+Exec=harbour-whowhom
+
+[X-Sailjail]
+Sandboxing=Disabled
