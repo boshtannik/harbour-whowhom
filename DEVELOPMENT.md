@@ -96,8 +96,10 @@ python3 tools/gen-icon.py
 RPMs are built via `mb2` inside the `sailo-rs` Docker image (`registry.gitlab.com/whisperfish/sailo-rs/rust-aarch64-5.1.0.11:sfos-5-1`):
 
 ```sh
-./mbuild.sh            # debug build
-./mbuild.sh --release  # release build (optimized, for distribution)
+./mbuild.sh                              # debug aarch64 build
+./mbuild.sh --release                    # release aarch64 build
+./mbuild.sh --release --armv7hl          # release 32-bit ARM (armv7hl) build
+./mbuild.sh --release --both             # build both arches with one Release
 ```
 
-`mbuild.sh` runs `tools/check_translations.sh --strict` and automatically bumps `Release` in `rpm/harbour-whowhom.spec`.
+`mbuild.sh` runs `tools/check_translations.sh --strict`, automatically bumps `Release` in `rpm/harbour-whowhom.spec` once per invocation, and selects the matching `sailo-rs` Docker image and Sailfish target for each architecture. The spec derives the Rust target triple, cross-compiler prefix and qmake path from `%{_target_cpu}` / `%{_libdir}`, so it works for both `aarch64` and `armv7hl`.

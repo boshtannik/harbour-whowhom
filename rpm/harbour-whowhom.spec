@@ -1,7 +1,7 @@
 Name:       harbour-whowhom
 Summary:    Offline person-to-person debt log
 Version:    1.1.0
-Release:    1
+Release:    2
 Group:      Qt/Qt
 License:    MIT
 URL:        https://github.com/boshtannik/harbour-whowhom
@@ -20,6 +20,17 @@ BuildRequires:  pkgconfig(sailfishapp)
 %global debug_package %{nil}
 %global __strip /bin/true
 
+# Rust target and cross toolchain prefix for the target CPU (aarch64 or armv7hl).
+%if "%{_target_cpu}" == "armv7hl"
+%global whowhom_rust_target armv7-unknown-linux-gnueabihf
+%global whowhom_rust_env armv7_unknown_linux_gnueabihf
+%global whowhom_cross_prefix armv7hl-meego-linux-gnueabi
+%else
+%global whowhom_rust_target aarch64-unknown-linux-gnu
+%global whowhom_rust_env aarch64_unknown_linux_gnu
+%global whowhom_cross_prefix aarch64-meego-linux-gnu
+%endif
+
 %description
 Offline debt log for Sailfish OS: keep a separate ledger for each person,
 record who gave or received how much, and see the running balance. Logs can be
@@ -34,11 +45,11 @@ data stays in one JSON file on the device.
 MODE="${MBUILD_MODE:-debug}"
 echo "harbour-whowhom: MBUILD_MODE=$MODE"
 export WHOWHOM_BUILD_VERSION="%{version}-%{release}"
-export QMAKE=/usr/lib64/qt5/bin/qmake
-export SB2_RUST_TARGET_TRIPLE=aarch64-unknown-linux-gnu
-export CC_aarch64_unknown_linux_gnu=aarch64-meego-linux-gnu-gcc
-export CXX_aarch64_unknown_linux_gnu=aarch64-meego-linux-gnu-g++
-export AR_aarch64_unknown_linux_gnu=aarch64-meego-linux-gnu-ar
+export QMAKE=%{_libdir}/qt5/bin/qmake
+export SB2_RUST_TARGET_TRIPLE=%{whowhom_rust_target}
+export CC_%{whowhom_rust_env}=%{whowhom_cross_prefix}-gcc
+export CXX_%{whowhom_rust_env}=%{whowhom_cross_prefix}-g++
+export AR_%{whowhom_rust_env}=%{whowhom_cross_prefix}-ar
 case "$MODE" in
   release)
     export RUSTFLAGS="-Clink-arg=-Wl,-z,relro,-z,now -Ccodegen-units=1 -Clink-arg=-rdynamic"
@@ -57,7 +68,7 @@ esac
 %install
 MODE="${MBUILD_MODE:-debug}"
 rm -rf %{buildroot}
-install -Dm 755 /home/mersdk/cargo-cache/cargo/$MODE/aarch64-unknown-linux-gnu/$MODE/harbour-whowhom -t %{buildroot}%{_bindir}
+install -Dm 755 /home/mersdk/cargo-cache/cargo/$MODE/%{whowhom_rust_target}/$MODE/harbour-whowhom -t %{buildroot}%{_bindir}
 for size in 86x86 108x108 128x128 172x172; do
   install -Dm 644 icons/$size/harbour-whowhom.png \
     %{buildroot}%{_datadir}/icons/hicolor/$size/apps/harbour-whowhom.png
@@ -74,7 +85,7 @@ desktop-file-install --delete-original    \
 
 %check
 MODE="${MBUILD_MODE:-debug}"
-if nm -D /home/mersdk/cargo-cache/cargo/$MODE/aarch64-unknown-linux-gnu/$MODE/harbour-whowhom | grep " T main$" > /dev/null ; then
+if nm -D /home/mersdk/cargo-cache/cargo/$MODE/%{whowhom_rust_target}/$MODE/harbour-whowhom | grep " T main$" > /dev/null ; then
   echo "main symbol exists"
 else
   echo "main symbol is missing"

@@ -44,7 +44,7 @@ Shared receipts can be generated in any of these languages, independently of the
 
 ## Compatibility
 
-Currently distributed as **harbour-whowhom** for **aarch64** devices running **Sailfish OS 5.1**.
+Currently distributed as **harbour-whowhom** for **aarch64** devices running **Sailfish OS 5.1**. The build script can also produce an **armv7hl** (32-bit ARM) RPM with `./mbuild.sh --release --armv7hl`.
 
 ## For developers
 
