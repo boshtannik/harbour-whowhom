@@ -91,7 +91,8 @@ Page {
             mode: "edit",
             eventId: event.id,
             initialKind: event.kind,
-            initialAmount: event.amount_input
+            initialAmount: event.amount_input,
+            initialNote: event.note || ""
         })
     }
 
@@ -204,9 +205,11 @@ Page {
 
         delegate: ListItem {
             id: eventItem
-            contentHeight: Theme.itemSizeMedium
+            contentHeight: Math.max(Theme.itemSizeMedium,
+                                    eventColumn.height + 2 * Theme.paddingMedium)
 
             Column {
+                id: eventColumn
                 x: Theme.horizontalPageMargin
                 width: parent.width - 2 * Theme.horizontalPageMargin
                       - amountLabel.width - Theme.paddingLarge
@@ -218,6 +221,16 @@ Page {
                     text: labels.kindShort(modelData.kind)
                     truncationMode: TruncationMode.Fade
                     font.pixelSize: Theme.fontSizeMedium
+                    color: eventItem.highlighted ? Theme.highlightColor
+                                                 : Theme.primaryColor
+                }
+
+                Label {
+                    width: parent.width
+                    visible: (modelData.note || "").length > 0
+                    text: modelData.note || ""
+                    wrapMode: Text.Wrap
+                    font.pixelSize: Theme.fontSizeSmall
                     color: eventItem.highlighted ? Theme.highlightColor
                                                  : Theme.primaryColor
                 }
@@ -264,6 +277,13 @@ Page {
         }
 
         PullDownMenu {
+            MenuItem {
+                text: qsTr("Share")
+                onClicked: pageStack.push(Qt.resolvedUrl("SharePage.qml"), {
+                    logId: page.logId,
+                    logName: page.detail ? page.detail.name : ""
+                })
+            }
             // Разрушительное — сверху.
             MenuItem {
                 text: qsTr("Delete log")

@@ -26,6 +26,7 @@ All business logic, arithmetic, validation, JSON serialization, and PIN verifica
   - `other_gave` — "Other person gave"
   - `other_received` — "Other person received"
 - `amount` — positive integer amount in hundredths (`150000` = `1500.00`);
+- `note` — optional free-form note (for example, “For a laundry”); omitted from JSON when empty and defaults to empty for older files;
 - `created_at` — entry creation timestamp (Unix seconds).
 
 `i_gave` and `other_received` increase the balance in the same direction; `i_received` and `other_gave` move it in the opposite direction.
@@ -52,6 +53,13 @@ A log is created unprotected by default. When **Protect with PINs** is enabled (
 - There is no separate `protected` boolean stored in JSON: a log is protected if and only if both `pin_owner` and `pin_other` are present. If a file is corrupted and only one hash is present, access remains locked.
 - Plaintext PINs are never saved. Each PIN is hashed with a random salt and 120,000 rounds of SHA-256, and verified with constant-time comparison.
 - Renaming a log, editing its label, or deleting a log/all logs (with Silica remorse undo) does not require PINs.
+
+## Shared receipt (`whowhom-core::receipt`)
+
+- `render_receipt(&Log, ReceiptLanguage, utc_offset_minutes)` generates the plain-text receipt shared from the log page. It contains the log name and label, period, entries oldest-first with date/time, action wording, optional note, running balance, final balance, and all seven receipt languages.
+- The receipt is addressed to the other participant as **You**: `I gave (You received)`, `I received (You gave)`, `You gave`, `You received`; running balance uses `You owe me …`, `I owe you …` or `Settled`.
+- Times are rendered with `dd.MM.yyyy HH:mm`; the QML page supplies the device's UTC offset in minutes.
+- `qml/pages/SharePage.qml` lets the user choose one of the seven languages (defaulting to the app/system language), previews the receipt, and triggers `Sailfish.Share.ShareAction` with `text/plain` content.
 
 ## Storage & QML bridge
 

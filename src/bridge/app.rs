@@ -8,7 +8,10 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use qmetaobject::*;
-use whowhom_core::{format_amount, parse_amount, Error, EventKind, Id, Log, LogAccess, Pin, Store};
+use whowhom_core::{
+    format_amount, parse_amount, render_receipt, Error, EventKind, Id, Log, LogAccess, Pin,
+    ReceiptLanguage, Store,
+};
 
 use crate::storage::Storage;
 
@@ -34,6 +37,9 @@ pub struct AppBridge {
     /// Build version: `1.0.0-4` in the RPM, Cargo version outside it.
     version: qt_property!(QString; CONST),
 
+    /// Languages the receipt generator supports, as JSON `[{code,name}]`.
+    receipt_languages: qt_property!(QString; CONST),
+
     store: Store,
     storage: Storage,
     selected: Option<Id>,
@@ -54,6 +60,7 @@ pub struct AppBridge {
             &mut self,
             kind: QString,
             amount: QString,
+            note: QString,
             owner_pin: QString,
             other_pin: QString,
         ) -> bool
@@ -64,6 +71,7 @@ pub struct AppBridge {
             event_id: QString,
             kind: QString,
             amount: QString,
+            note: QString,
             owner_pin: QString,
             other_pin: QString,
         ) -> bool
@@ -93,6 +101,9 @@ pub struct AppBridge {
         qt_method!(fn(&mut self, log_id: QString, owner_pin: QString, other_pin: QString) -> bool),
     rename_log: qt_method!(fn(&mut self, log_id: QString, name: QString) -> bool),
     set_label: qt_method!(fn(&mut self, log_id: QString, label: QString) -> bool),
+    receipt_text: qt_method!(
+        fn(&mut self, log_id: QString, language: QString, utc_offset_minutes: i32) -> QString
+    ),
     delete_log: qt_method!(fn(&mut self, log_id: QString)),
     delete_all_logs: qt_method!(fn(&mut self)),
 }
@@ -110,6 +121,7 @@ impl Default for AppBridge {
             error_changed: Default::default(),
             event_kinds: QString::from(event_kinds_json()),
             version: QString::from(build_version()),
+            receipt_languages: QString::from(receipt_languages_json()),
             store: Store::default(),
             storage,
             selected: None,
@@ -125,6 +137,7 @@ impl Default for AppBridge {
             remove_protection: Default::default(),
             rename_log: Default::default(),
             set_label: Default::default(),
+            receipt_text: Default::default(),
             delete_log: Default::default(),
             delete_all_logs: Default::default(),
         };
@@ -188,6 +201,7 @@ impl AppBridge {
         &mut self,
         kind: QString,
         amount: QString,
+        note: QString,
         owner_pin: QString,
         other_pin: QString,
     ) -> bool {
@@ -202,12 +216,13 @@ impl AppBridge {
             Err(e) => return self.fail_error(&e),
         };
 
+        let note = note.to_string();
         let owner = owner_pin.to_string();
         let other = other_pin.to_string();
         let access = access(&owner, &other);
         match self
             .store
-            .add_event(log_id, kind, amount, now_secs(), access.as_ref())
+            .add_event(log_id, kind, amount, &note, now_secs(), access.as_ref())
         {
             Ok(_) => {
                 self.persist();
@@ -225,6 +240,7 @@ impl AppBridge {
         event_id: QString,
         kind: QString,
         amount: QString,
+        note: QString,
         owner_pin: QString,
         other_pin: QString,
     ) -> bool {
@@ -242,12 +258,13 @@ impl AppBridge {
             Err(e) => return self.fail_error(&e),
         };
 
+        let note = note.to_string();
         let owner = owner_pin.to_string();
         let other = other_pin.to_string();
         let access = access(&owner, &other);
         match self
             .store
-            .update_event(log_id, event_id, kind, amount, access.as_ref())
+            .update_event(log_id, event_id, kind, amount, &note, access.as_ref())
         {
             Ok(()) => {
                 self.persist();
@@ -409,6 +426,24 @@ impl AppBridge {
         }
     }
 
+    /// Render a plain-text receipt for one log in the requested language.
+    /// `utc_offset_minutes` is the local offset east of UTC.
+    fn receipt_text(
+        &mut self,
+        log_id: QString,
+        language: QString,
+        utc_offset_minutes: i32,
+    ) -> QString {
+        let Some(log_id) = parse_id(&log_id.to_string()) else {
+            return QString::default();
+        };
+        let Some(log) = self.store.get(log_id) else {
+            return QString::default();
+        };
+        let language = ReceiptLanguage::from_code(&language.to_string());
+        QString::from(render_receipt(log, language, utc_offset_minutes))
+    }
+
     /// Delete a log. Deliberately needs no PINs: a person must always be able
     /// to throw away the whole ledger, even without the other participant.
     fn delete_log(&mut self, log_id: QString) {
@@ -533,6 +568,19 @@ fn event_kinds_json() -> String {
     serde_json::to_string(&items).unwrap_or_else(|_| "[]".into())
 }
 
+fn receipt_languages_json() -> String {
+    let items: Vec<serde_json::Value> = ReceiptLanguage::ALL
+        .iter()
+        .map(|language| {
+            serde_json::json!({
+                "code": language.code(),
+                "name": language.native_name(),
+            })
+        })
+        .collect();
+    serde_json::to_string(&items).unwrap_or_else(|_| "[]".into())
+}
+
 fn logs_json(store: &Store) -> String {
     let items: Vec<serde_json::Value> =
         store.logs_by_name().into_iter().map(summary_json).collect();
@@ -572,6 +620,7 @@ fn log_detail_json(log: &Log) -> String {
                     format!("+ {}", format_units(signed))
                 },
                 "sign": event.kind.sign(),
+                "note": event.note,
                 "created_at": event.created_at,
             })
         })

@@ -11,20 +11,22 @@
 ## What you can do
 
 - **Keep separate logs per person.** Create a dedicated log with a unique name and an optional label for currency, units, or a short note.
-- **Record entries in plain language.** Choose from four actions: *I gave*, *I received*, *Other person gave*, or *Other person received*.
+- **Record entries in plain language.** Choose from four actions: *I gave*, *I received*, *Other person gave*, or *Other person received*, and add an optional note (for example, “For a laundry”).
 - **See the balance at a glance.** Every log shows the running total in its bottom bar (*Owed to me*, *I owe*, or *Settled*), and the main list summarizes every log.
 - **Protect shared logs with two PINs.** Enable two-PIN protection so both participants enter their own numeric PIN. Neither person can add, edit, or delete entries without both PINs.
 - **Avoid accidental deletions.** Removing an entry, a log, or all logs uses Sailfish remorse timers so you can undo before it becomes permanent.
+- **Share a receipt.** Open a log, choose **Share** from the pull-down menu, preview the plain-text receipt (history with dates, amounts, notes and running balance), choose the receipt language, and send it through any Sailfish app that supports sharing.
 
 ## How to use
 
 1. **Create a log:** Pull down on the main page and tap **Create new log**. Enter a name (for example, a person's name), an optional label (`$`, `€`, `tickets`, etc.), and optionally enable **Protect with PINs** to have each participant set their own numeric PIN.
-2. **Add an entry:** Open a log, pull down, and tap **Add entry**. Select what happened (*I gave*, *I received*, *Other person gave*, or *Other person received*) and enter a positive amount. The timestamp is recorded automatically.
+2. **Add an entry:** Open a log, pull down, and tap **Add entry**. Select what happened (*I gave*, *I received*, *Other person gave*, or *Other person received*), enter a positive amount, and optionally add a note. The timestamp is recorded automatically.
 3. **Check the balance:** The bottom bar of the log always shows the current state (*Owed to me*, *I owe*, or *Settled*) and total amount.
 4. **Edit or manage:**
    - Tap or long-press an entry to edit or delete it.
    - Long-press a log on the main list (or use the pull-down menu inside the log) to rename it, edit its label, protect/change/remove PINs, or delete it.
-   - Use **Delete all logs** from the main pull-down menu if you want to clear everything (8-second undo timer).
+   - **Share the log:** Pull down in a log and tap **Share**. Pick the receipt language, check the preview, and tap **Share** to send the receipt via the system share sheet.
+- Use **Delete all logs** from the main pull-down menu if you want to clear everything (8-second undo timer).
 
 ## Languages
 
@@ -37,6 +39,8 @@ The UI is localized into:
 - Finnish (`fi`)
 - Russian (`ru`)
 - Ukrainian (`uk`)
+
+Shared receipts can be generated in any of these languages, independently of the UI language.
 
 ## Compatibility
 

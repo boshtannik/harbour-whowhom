@@ -78,6 +78,14 @@
         <source>The amount is always positive: the selected option sets the direction.</source>
         <translation>Сума завжди додатна: напрямок задає вибраний варіант.</translation>
     </message>
+    <message>
+        <source>Note (optional)</source>
+        <translation>Нотатка (необов’язково)</translation>
+    </message>
+    <message>
+        <source>For example, laundry</source>
+        <translation>Наприклад, прання</translation>
+    </message>
 </context>
 <context>
     <name>Labels</name>
@@ -280,6 +288,10 @@
         <source>Pull down to add the first entry</source>
         <translation>Потягніть униз, щоб додати перший запис</translation>
     </message>
+    <message>
+        <source>Share</source>
+        <translation>Поділитися</translation>
+    </message>
 </context>
 <context>
     <name>LogsPage</name>
@@ -342,6 +354,21 @@
     <message>
         <source>Pull down to create the first log</source>
         <translation>Потягніть униз, щоб створити перший журнал</translation>
+    </message>
+</context>
+<context>
+    <name>SharePage</name>
+    <message>
+        <source>Share receipt</source>
+        <translation>Поділитися квитанцією</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Мова</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Поділитися</translation>
     </message>
 </context>
 <context>

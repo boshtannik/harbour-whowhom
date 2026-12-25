@@ -78,6 +78,14 @@
         <source>The amount is always positive: the selected option sets the direction.</source>
         <translation>Сумма всегда положительная: направление задаёт выбранный вариант.</translation>
     </message>
+    <message>
+        <source>Note (optional)</source>
+        <translation>Заметка (необязательно)</translation>
+    </message>
+    <message>
+        <source>For example, laundry</source>
+        <translation>Например, стирка</translation>
+    </message>
 </context>
 <context>
     <name>Labels</name>
@@ -280,6 +288,10 @@
         <source>Pull down to add the first entry</source>
         <translation>Потяните вниз и добавьте первую запись</translation>
     </message>
+    <message>
+        <source>Share</source>
+        <translation>Поделиться</translation>
+    </message>
 </context>
 <context>
     <name>LogsPage</name>
@@ -342,6 +354,21 @@
     <message>
         <source>Pull down to create the first log</source>
         <translation>Потяните вниз и создайте первый лог</translation>
+    </message>
+</context>
+<context>
+    <name>SharePage</name>
+    <message>
+        <source>Share receipt</source>
+        <translation>Поделиться квитанцией</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Язык</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Поделиться</translation>
     </message>
 </context>
 <context>

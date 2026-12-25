@@ -78,6 +78,14 @@
         <source>The amount is always positive: the selected option sets the direction.</source>
         <translation>The amount is always positive: the selected option sets the direction.</translation>
     </message>
+    <message>
+        <source>Note (optional)</source>
+        <translation>Note (optional)</translation>
+    </message>
+    <message>
+        <source>For example, laundry</source>
+        <translation>For example, laundry</translation>
+    </message>
 </context>
 <context>
     <name>Labels</name>
@@ -280,6 +288,10 @@
         <source>Pull down to add the first entry</source>
         <translation>Pull down to add the first entry</translation>
     </message>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
+    </message>
 </context>
 <context>
     <name>LogsPage</name>
@@ -342,6 +354,21 @@
     <message>
         <source>Pull down to create the first log</source>
         <translation>Pull down to create the first log</translation>
+    </message>
+</context>
+<context>
+    <name>SharePage</name>
+    <message>
+        <source>Share receipt</source>
+        <translation>Share receipt</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Language</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Share</translation>
     </message>
 </context>
 <context>

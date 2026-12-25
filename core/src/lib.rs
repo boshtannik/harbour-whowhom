@@ -7,8 +7,10 @@
 //! tests.
 
 pub mod log;
+pub mod receipt;
 
 pub use log::{
     format_amount, parse_amount, Error, Event, EventKind, Id, Log, LogAccess, Pin, Store,
     Timestamp, PIN_ITERATIONS, PIN_MAX_LENGTH,
 };
+pub use receipt::{render_receipt, ReceiptLanguage};

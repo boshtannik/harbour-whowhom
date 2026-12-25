@@ -11,6 +11,7 @@ Dialog {
     property string eventId: ""
     property string initialKind: "i_gave"
     property string initialAmount: ""
+    property string initialNote: ""
     property string ownerPin: ""
     property string otherPin: ""
 
@@ -34,9 +35,11 @@ Dialog {
     onAccepted: {
         var kind = kindKeys[combo.currentIndex]
         if (dialog.mode === "add")
-            bridge.add_event(kind, amountField.text, dialog.ownerPin, dialog.otherPin)
+            bridge.add_event(kind, amountField.text, noteField.text,
+                             dialog.ownerPin, dialog.otherPin)
         else
             bridge.update_event(dialog.eventId, kind, amountField.text,
+                                noteField.text,
                                 dialog.ownerPin, dialog.otherPin)
     }
 
@@ -69,6 +72,17 @@ Dialog {
             placeholderText: qsTr("For example, 1500.50")
             text: dialog.initialAmount
             inputMethodHints: Qt.ImhFormattedNumbersOnly
+            EnterKey.enabled: dialog.canAccept
+            EnterKey.iconSource: "image://theme/icon-m-enter-accept"
+            EnterKey.onClicked: dialog.accept()
+        }
+
+        TextField {
+            id: noteField
+            width: parent.width
+            label: qsTr("Note (optional)")
+            placeholderText: qsTr("For example, laundry")
+            text: dialog.initialNote
             EnterKey.enabled: dialog.canAccept
             EnterKey.iconSource: "image://theme/icon-m-enter-accept"
             EnterKey.onClicked: dialog.accept()

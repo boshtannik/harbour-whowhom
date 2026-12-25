@@ -214,6 +214,9 @@ pub struct Event {
     pub kind: EventKind,
     /// Positive amount in hundredths (`150000` = 1 500.00).
     pub amount: i64,
+    /// Optional free-form note ("For a laundry").
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
     pub created_at: Timestamp,
 }
 
@@ -367,6 +370,7 @@ impl Log {
         id: Id,
         kind: EventKind,
         amount: i64,
+        note: &str,
         now: Timestamp,
         access: Option<&LogAccess<'_>>,
     ) -> Result<(), Error> {
@@ -381,6 +385,7 @@ impl Log {
             id,
             kind,
             amount,
+            note: note.trim().to_string(),
             created_at: now,
         });
         Ok(())
@@ -391,6 +396,7 @@ impl Log {
         event_id: Id,
         kind: EventKind,
         amount: i64,
+        note: &str,
         access: Option<&LogAccess<'_>>,
     ) -> Result<(), Error> {
         if amount <= 0 {
@@ -404,6 +410,7 @@ impl Log {
             .ok_or(Error::EventNotFound(event_id))?;
         event.kind = kind;
         event.amount = amount;
+        event.note = note.trim().to_string();
         Ok(())
     }
 
@@ -627,13 +634,14 @@ impl Store {
         log_id: Id,
         kind: EventKind,
         amount: i64,
+        note: &str,
         now: Timestamp,
         access: Option<&LogAccess<'_>>,
     ) -> Result<Id, Error> {
         let event_id = self.next_event_id;
         {
             let log = self.get_mut(log_id).ok_or(Error::LogNotFound(log_id))?;
-            log.add_event(event_id, kind, amount, now, access)?;
+            log.add_event(event_id, kind, amount, note, now, access)?;
         }
         self.next_event_id += 1;
         Ok(event_id)
@@ -645,10 +653,11 @@ impl Store {
         event_id: Id,
         kind: EventKind,
         amount: i64,
+        note: &str,
         access: Option<&LogAccess<'_>>,
     ) -> Result<(), Error> {
         let log = self.get_mut(log_id).ok_or(Error::LogNotFound(log_id))?;
-        log.update_event(event_id, kind, amount, access)
+        log.update_event(event_id, kind, amount, note, access)
     }
 
     /// Remove an event and return it, so the caller can offer an undo.
@@ -847,16 +856,16 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "₽", 100).unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 10_000, 101, None)
+            .add_event(log_id, EventKind::IGave, 10_000, "", 101, None)
             .unwrap();
         store
-            .add_event(log_id, EventKind::OtherReceived, 5_000, 102, None)
+            .add_event(log_id, EventKind::OtherReceived, 5_000, "", 102, None)
             .unwrap();
         store
-            .add_event(log_id, EventKind::IReceived, 3_000, 103, None)
+            .add_event(log_id, EventKind::IReceived, 3_000, "", 103, None)
             .unwrap();
         store
-            .add_event(log_id, EventKind::OtherGave, 2_000, 104, None)
+            .add_event(log_id, EventKind::OtherGave, 2_000, "", 104, None)
             .unwrap();
         (store, log_id)
     }
@@ -955,7 +964,7 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "₽", 100).unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 1_000, 101, None)
+            .add_event(log_id, EventKind::IGave, 1_000, "", 101, None)
             .unwrap();
         assert!(store.get(log_id).unwrap().balance() > 0);
     }
@@ -965,7 +974,7 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "₽", 100).unwrap();
         store
-            .add_event(log_id, EventKind::IReceived, 1_000, 101, None)
+            .add_event(log_id, EventKind::IReceived, 1_000, "", 101, None)
             .unwrap();
         assert!(store.get(log_id).unwrap().balance() < 0);
     }
@@ -976,11 +985,11 @@ mod tests {
         let log_id = store.create_log("Аня", "", 100).unwrap();
 
         assert_eq!(
-            store.add_event(log_id, EventKind::IGave, 0, 101, None),
+            store.add_event(log_id, EventKind::IGave, 0, "", 101, None),
             Err(Error::InvalidAmount)
         );
         assert_eq!(
-            store.add_event(log_id, EventKind::IGave, -1, 101, None),
+            store.add_event(log_id, EventKind::IGave, -1, "", 101, None),
             Err(Error::InvalidAmount)
         );
     }
@@ -989,7 +998,7 @@ mod tests {
     fn adding_to_unknown_log_is_rejected() {
         let mut store = store();
         assert_eq!(
-            store.add_event(999, EventKind::IGave, 100, 101, None),
+            store.add_event(999, EventKind::IGave, 100, "", 101, None),
             Err(Error::LogNotFound(999))
         );
     }
@@ -999,11 +1008,11 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         let event_id = store
-            .add_event(log_id, EventKind::IGave, 100, 101, None)
+            .add_event(log_id, EventKind::IGave, 100, "", 101, None)
             .unwrap();
 
         store
-            .update_event(log_id, event_id, EventKind::IReceived, 250, None)
+            .update_event(log_id, event_id, EventKind::IReceived, 250, "", None)
             .unwrap();
 
         let log = store.get(log_id).unwrap();
@@ -1013,23 +1022,87 @@ mod tests {
     }
 
     #[test]
+    fn notes_are_trimmed_and_can_be_updated() {
+        let mut store = store();
+        let log_id = store.create_log("Аня", "CHF", 100).unwrap();
+        let event_id = store
+            .add_event(
+                log_id,
+                EventKind::IReceived,
+                300,
+                "  For a laundry  ",
+                101,
+                None,
+            )
+            .unwrap();
+
+        assert_eq!(
+            store.get(log_id).unwrap().event(event_id).unwrap().note,
+            "For a laundry"
+        );
+
+        store
+            .update_event(
+                log_id,
+                event_id,
+                EventKind::IReceived,
+                350,
+                "Laundry and soap",
+                None,
+            )
+            .unwrap();
+        assert_eq!(
+            store.get(log_id).unwrap().event(event_id).unwrap().note,
+            "Laundry and soap"
+        );
+
+        store
+            .update_event(log_id, event_id, EventKind::IReceived, 300, "", None)
+            .unwrap();
+        assert_eq!(store.get(log_id).unwrap().event(event_id).unwrap().note, "");
+    }
+
+    #[test]
+    fn json_round_trip_preserves_notes() {
+        let mut store = store();
+        let log_id = store.create_log("Аня", "CHF", 100).unwrap();
+        let event_id = store
+            .add_event(
+                log_id,
+                EventKind::IReceived,
+                300,
+                "For a laundry",
+                101,
+                None,
+            )
+            .unwrap();
+        let json = store.to_json().unwrap();
+        let loaded = Store::from_json(&json).unwrap();
+        assert_eq!(
+            loaded.get(log_id).unwrap().event(event_id).unwrap().note,
+            "For a laundry"
+        );
+        assert!(json.contains("\"note\": \"For a laundry\""));
+    }
+
+    #[test]
     fn update_event_rejects_bad_amount_and_unknown_ids() {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         let event_id = store
-            .add_event(log_id, EventKind::IGave, 100, 101, None)
+            .add_event(log_id, EventKind::IGave, 100, "", 101, None)
             .unwrap();
 
         assert_eq!(
-            store.update_event(log_id, event_id, EventKind::IGave, 0, None),
+            store.update_event(log_id, event_id, EventKind::IGave, 0, "", None),
             Err(Error::InvalidAmount)
         );
         assert_eq!(
-            store.update_event(log_id, 999, EventKind::IGave, 100, None),
+            store.update_event(log_id, 999, EventKind::IGave, 100, "", None),
             Err(Error::EventNotFound(999))
         );
         assert_eq!(
-            store.update_event(999, event_id, EventKind::IGave, 100, None),
+            store.update_event(999, event_id, EventKind::IGave, 100, "", None),
             Err(Error::LogNotFound(999))
         );
     }
@@ -1039,7 +1112,7 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         let event_id = store
-            .add_event(log_id, EventKind::IGave, 1_500, 101, None)
+            .add_event(log_id, EventKind::IGave, 1_500, "", 101, None)
             .unwrap();
 
         let deleted = store.delete_event(log_id, event_id, None).unwrap();
@@ -1055,16 +1128,16 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 100, 200, None)
+            .add_event(log_id, EventKind::IGave, 100, "", 200, None)
             .unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 200, 300, None)
+            .add_event(log_id, EventKind::IGave, 200, "", 300, None)
             .unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 300, 100, None)
+            .add_event(log_id, EventKind::IGave, 300, "", 100, None)
             .unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 400, 200, None)
+            .add_event(log_id, EventKind::IGave, 400, "", 200, None)
             .unwrap();
 
         let amounts: Vec<i64> = store
@@ -1099,7 +1172,7 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 500, 101, None)
+            .add_event(log_id, EventKind::IGave, 500, "", 101, None)
             .unwrap();
 
         let deleted = store.delete_log(log_id).unwrap();
@@ -1185,7 +1258,11 @@ mod tests {
         let next_log = loaded.create_log("Боря", "", 3).unwrap();
         assert_eq!(next_log, 8);
 
-        let event = loaded.add_event(7, EventKind::IGave, 100, 4, None).unwrap();
+        let old_event = loaded.get(7).unwrap().event(12).unwrap();
+        assert_eq!(old_event.note, "");
+        let event = loaded
+            .add_event(7, EventKind::IGave, 100, "", 4, None)
+            .unwrap();
         assert_eq!(event, 13);
     }
 
@@ -1296,7 +1373,7 @@ mod tests {
         assert!(store.get(log_id).unwrap().is_protected());
         let right = access();
         store
-            .add_event(log_id, EventKind::IGave, 100, 101, Some(&right))
+            .add_event(log_id, EventKind::IGave, 100, "", 101, Some(&right))
             .unwrap();
         assert_eq!(store.get(log_id).unwrap().balance(), 100);
     }
@@ -1306,21 +1383,21 @@ mod tests {
         let (mut store, log_id) = protected_log();
 
         assert_eq!(
-            store.add_event(log_id, EventKind::IGave, 1_000, 101, None),
+            store.add_event(log_id, EventKind::IGave, 1_000, "", 101, None),
             Err(Error::PinsRequired)
         );
         assert_eq!(store.get(log_id).unwrap().events().len(), 0);
 
         let wrong = LogAccess::new(OWNER_PIN, "0000");
         assert_eq!(
-            store.add_event(log_id, EventKind::IGave, 1_000, 101, Some(&wrong)),
+            store.add_event(log_id, EventKind::IGave, 1_000, "", 101, Some(&wrong)),
             Err(Error::WrongPin)
         );
         assert_eq!(store.get(log_id).unwrap().events().len(), 0);
 
         let right = access();
         store
-            .add_event(log_id, EventKind::IGave, 1_000, 101, Some(&right))
+            .add_event(log_id, EventKind::IGave, 1_000, "", 101, Some(&right))
             .unwrap();
         assert_eq!(store.get(log_id).unwrap().balance(), 1_000);
     }
@@ -1397,7 +1474,7 @@ mod tests {
         let mut store = store();
         let log_id = store.create_log("Аня", "", 100).unwrap();
         store
-            .add_event(log_id, EventKind::IGave, 500, 101, None)
+            .add_event(log_id, EventKind::IGave, 500, "", 101, None)
             .unwrap();
 
         store
@@ -1407,13 +1484,13 @@ mod tests {
             .unwrap();
         assert!(store.get(log_id).unwrap().is_protected());
         assert_eq!(
-            store.add_event(log_id, EventKind::IGave, 500, 102, None),
+            store.add_event(log_id, EventKind::IGave, 500, "", 102, None),
             Err(Error::PinsRequired)
         );
 
         let right = access();
         store
-            .add_event(log_id, EventKind::IGave, 500, 102, Some(&right))
+            .add_event(log_id, EventKind::IGave, 500, "", 102, Some(&right))
             .unwrap();
         assert_eq!(store.get(log_id).unwrap().balance(), 1_000);
 
@@ -1447,7 +1524,7 @@ mod tests {
 
         // Now events can be added without PINs again.
         store
-            .add_event(log_id, EventKind::IGave, 100, 101, None)
+            .add_event(log_id, EventKind::IGave, 100, "", 101, None)
             .unwrap();
         assert_eq!(
             store.get_mut(log_id).unwrap().remove_protection(&right),
@@ -1477,10 +1554,10 @@ mod tests {
             .unwrap();
         let new = LogAccess::new("3333", "4444");
         store
-            .add_event(log_id, EventKind::IGave, 100, 101, Some(&new))
+            .add_event(log_id, EventKind::IGave, 100, "", 101, Some(&new))
             .unwrap();
         assert_eq!(
-            store.add_event(log_id, EventKind::IGave, 100, 102, Some(&old)),
+            store.add_event(log_id, EventKind::IGave, 100, "", 102, Some(&old)),
             Err(Error::WrongPin)
         );
     }
@@ -1490,11 +1567,11 @@ mod tests {
         let (mut store, log_id) = protected_log();
         let right = access();
         let event_id = store
-            .add_event(log_id, EventKind::IGave, 1_000, 101, Some(&right))
+            .add_event(log_id, EventKind::IGave, 1_000, "", 101, Some(&right))
             .unwrap();
 
         assert_eq!(
-            store.update_event(log_id, event_id, EventKind::IReceived, 1_000, None),
+            store.update_event(log_id, event_id, EventKind::IReceived, 1_000, "", None),
             Err(Error::PinsRequired)
         );
         assert_eq!(
@@ -1503,7 +1580,14 @@ mod tests {
         );
 
         store
-            .update_event(log_id, event_id, EventKind::IReceived, 1_000, Some(&right))
+            .update_event(
+                log_id,
+                event_id,
+                EventKind::IReceived,
+                1_000,
+                "",
+                Some(&right),
+            )
             .unwrap();
         let deleted = store.delete_event(log_id, event_id, Some(&right)).unwrap();
         store.restore_event(log_id, deleted, Some(&right)).unwrap();
@@ -1534,7 +1618,7 @@ mod tests {
         assert!(store.get(1).unwrap().is_protected());
         assert!(!store.get(1).unwrap().verify_pins(OWNER_PIN, OTHER_PIN));
         assert_eq!(
-            store.add_event(1, EventKind::IGave, 100, 101, None),
+            store.add_event(1, EventKind::IGave, 100, "", 101, None),
             Err(Error::PinsRequired)
         );
     }

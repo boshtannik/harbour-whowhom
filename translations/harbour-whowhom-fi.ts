@@ -78,6 +78,14 @@
         <source>The amount is always positive: the selected option sets the direction.</source>
         <translation>Summa on aina positiivinen: valittu vaihtoehto määrittää suunnan.</translation>
     </message>
+    <message>
+        <source>Note (optional)</source>
+        <translation>Muistiinpano (valinnainen)</translation>
+    </message>
+    <message>
+        <source>For example, laundry</source>
+        <translation>Esimerkiksi pyykki</translation>
+    </message>
 </context>
 <context>
     <name>Labels</name>
@@ -280,6 +288,10 @@
         <source>Pull down to add the first entry</source>
         <translation>Lisää ensimmäinen merkintä vetämällä alas</translation>
     </message>
+    <message>
+        <source>Share</source>
+        <translation>Jaa</translation>
+    </message>
 </context>
 <context>
     <name>LogsPage</name>
@@ -342,6 +354,21 @@
     <message>
         <source>Pull down to create the first log</source>
         <translation>Luo ensimmäinen loki vetämällä alas</translation>
+    </message>
+</context>
+<context>
+    <name>SharePage</name>
+    <message>
+        <source>Share receipt</source>
+        <translation>Jaa kuitti</translation>
+    </message>
+    <message>
+        <source>Language</source>
+        <translation>Kieli</translation>
+    </message>
+    <message>
+        <source>Share</source>
+        <translation>Jaa</translation>
     </message>
 </context>
 <context>
